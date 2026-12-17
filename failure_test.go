@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	hfsplus "github.com/go-filesystems/hfsplus"
 )
@@ -72,7 +73,7 @@ func TestCopyTreeRefusesToOverwriteATree(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	v, err := newVolume(8<<20, "T")
+	v, err := newVolume(8<<20, "T", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +118,7 @@ func TestCopyTreeStopsOnAnUnreadableDirectory(t *testing.T) {
 	}
 	t.Cleanup(func() { os.Chmod(shut, 0o755) })
 
-	v, err := newVolume(8<<20, "T")
+	v, err := newVolume(8<<20, "T", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +211,7 @@ func TestTheStepsAfterTheVolumeIsWritten(t *testing.T) {
 
 	t.Run("laying out the volume", func(t *testing.T) {
 		saved := newVolume
-		newVolume = func(int64, string) (*hfsplus.Volume, error) { return nil, boom }
+		newVolume = func(int64, string, func() time.Time) (*hfsplus.Volume, error) { return nil, boom }
 		defer func() { newVolume = saved }()
 		spec := base
 		spec.Output = filepath.Join(dir, "a.dmg")
@@ -260,7 +261,7 @@ func TestAnUnreadableFileInsideATree(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "secret"), []byte("x"), 0); err != nil {
 		t.Fatal(err)
 	}
-	v, err := newVolume(8<<20, "T")
+	v, err := newVolume(8<<20, "T", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@ package appdmg
 import (
 	"fmt"
 	"os"
+	"time"
 
 	dmg "github.com/go-diskimages/dmg"
 	hfsplus "github.com/go-filesystems/hfsplus"
@@ -22,8 +23,10 @@ import (
 // disk until the whole volume is finished: every hfsplus mutator syncs the
 // WHOLE image back to its backing file, so a volume opened on disk rewrites
 // itself once per file copied in.
-var newVolume = func(size int64, label string) (*hfsplus.Volume, error) {
-	img, err := hfsplus.Mkfs(size, hfsplus.FormatConfig{Label: label})
+//
+// clock stamps every date on the volume; nil is the wall clock.
+var newVolume = func(size int64, label string, clock func() time.Time) (*hfsplus.Volume, error) {
+	img, err := hfsplus.Mkfs(size, hfsplus.FormatConfig{Label: label, Clock: clock})
 	if err != nil {
 		return nil, fmt.Errorf("appdmg: format volume: %w", err)
 	}
@@ -31,6 +34,7 @@ var newVolume = func(size int64, label string) (*hfsplus.Volume, error) {
 	if err != nil {
 		return nil, fmt.Errorf("appdmg: open volume: %w", err)
 	}
+	v.SetClock(clock)
 	return v, nil
 }
 

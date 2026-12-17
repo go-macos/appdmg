@@ -31,6 +31,12 @@ The window takes the background picture's own size unless `Spec.Window` says
 otherwise, the volume takes the application's name unless `Spec.VolumeName`
 does, and the volume is sized from its content unless `Spec.SizeBytes` does.
 
+`Spec.Time` makes the image reproducible: when it is set, every timestamp the
+volume records (creation, modification, catalog dates) is that instant, so two
+builds from the same inputs are byte-identical. Left zero, the wall clock is used.
+Input file times are never read. A time outside 1904..2040, which HFS+ cannot
+store, is refused.
+
 ## What it composes
 
 This package orders operations; it implements none of them. Each piece was

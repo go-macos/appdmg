@@ -32,6 +32,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	hfsplus "github.com/go-filesystems/hfsplus"
 	"github.com/go-macos/dsstore"
@@ -91,6 +92,12 @@ type Spec struct {
 	// SizeBytes is the volume's size. Zero asks for the content's size plus
 	// enough slack for the filesystem's own structures.
 	SizeBytes int64
+
+	// Time is the date every file, folder and the volume itself carry. Zero
+	// takes the wall clock, so two builds of the same inputs differ; a fixed
+	// Time makes the image a function of its inputs, which a release asset
+	// rebuilt from its tag and compared by checksum needs.
+	Time time.Time
 }
 
 // A Point is an icon's centre in the window's coordinates.
@@ -100,6 +107,11 @@ type Point struct{ X, Y uint32 }
 // type: the record it becomes is the Finder's, and restating it here would
 // buy nothing but a conversion.
 type Window = dsstore.Window
+
+var (
+	hfsMin = time.Date(1904, 1, 1, 0, 0, 0, 0, time.UTC)
+	hfsMax = hfsMin.Add(1 << 32 * time.Second)
+)
 
 // Build writes the image described by spec.
 func Build(spec Spec) error {
@@ -127,7 +139,16 @@ func Build(spec Spec) error {
 		}
 	}
 
-	v, err := newVolume(size, spec.VolumeName)
+	var clock func() time.Time
+	if !spec.Time.IsZero() {
+		// HFS+ dates are 32-bit seconds since 1904-01-01 (to 2040-02-06).
+		if spec.Time.Before(hfsMin) || !spec.Time.Before(hfsMax) {
+			return fmt.Errorf("appdmg: Spec.Time %s is outside the HFS+ date range 1904..2040", spec.Time.UTC().Format(time.RFC3339))
+		}
+		fixed := spec.Time
+		clock = func() time.Time { return fixed }
+	}
+	v, err := newVolume(size, spec.VolumeName, clock)
 	if err != nil {
 		return err
 	}

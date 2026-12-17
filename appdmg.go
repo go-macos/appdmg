@@ -108,6 +108,11 @@ type Point struct{ X, Y uint32 }
 // buy nothing but a conversion.
 type Window = dsstore.Window
 
+var (
+	hfsMin = time.Date(1904, 1, 1, 0, 0, 0, 0, time.UTC)
+	hfsMax = hfsMin.Add(1 << 32 * time.Second)
+)
+
 // Build writes the image described by spec.
 func Build(spec Spec) error {
 	if spec.Output == "" {
@@ -136,6 +141,10 @@ func Build(spec Spec) error {
 
 	var clock func() time.Time
 	if !spec.Time.IsZero() {
+		// HFS+ dates are 32-bit seconds since 1904-01-01 (to 2040-02-06).
+		if spec.Time.Before(hfsMin) || !spec.Time.Before(hfsMax) {
+			return fmt.Errorf("appdmg: Spec.Time %s is outside the HFS+ date range 1904..2040", spec.Time.UTC().Format(time.RFC3339))
+		}
 		fixed := spec.Time
 		clock = func() time.Time { return fixed }
 	}

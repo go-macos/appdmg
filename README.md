@@ -34,7 +34,8 @@ does, and the volume is sized from its content unless `Spec.SizeBytes` does.
 `Spec.Time` makes the image reproducible: when it is set, every timestamp the
 volume records (creation, modification, catalog dates) is that instant, so two
 builds from the same inputs are byte-identical. Left zero, the wall clock is used.
-Set the modification times of the input files too.
+Input file times are never read. A time outside 1904..2040, which HFS+ cannot
+store, is refused.
 
 ## What it composes
 

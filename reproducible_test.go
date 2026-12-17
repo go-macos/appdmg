@@ -40,6 +40,25 @@ func TestAFixedTimeMakesTheImageReproducible(t *testing.T) {
 	}
 }
 
+func TestATimeOutsideTheHFSRangeIsRefused(t *testing.T) {
+	app := sampleApp(t, t.TempDir())
+	for _, when := range []time.Time{
+		time.Date(1903, 12, 31, 23, 59, 59, 0, time.UTC),
+		time.Date(2040, 2, 7, 0, 0, 0, 0, time.UTC),
+	} {
+		err := Build(Spec{Output: filepath.Join(t.TempDir(), "R.dmg"), App: app, Time: when})
+		if err == nil {
+			t.Fatalf("%s accepted", when)
+		}
+	}
+	// The edges are accepted.
+	for _, when := range []time.Time{hfsMin, hfsMax.Add(-time.Second)} {
+		if err := Build(Spec{Output: filepath.Join(t.TempDir(), "R.dmg"), App: app, Time: when}); err != nil {
+			t.Fatalf("%s refused: %v", when, err)
+		}
+	}
+}
+
 // The control: with no Time the dates are the wall clock's, so the test above
 // cannot pass by the dates being ignored.
 func TestNoTimeTakesTheWallClock(t *testing.T) {
